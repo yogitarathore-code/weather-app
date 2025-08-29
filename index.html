@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather Pro — All‑in‑one</title>
+
+  <!-- Bootstrap 5 CSS (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+
+  <!-- Inline custom CSS so no external file needed -->
+  <style>
+    :root { --brand: #7c5cff; }
+    body {
+      background: radial-gradient(circle at top right, rgba(124,92,255,.15), transparent),
+                  radial-gradient(circle at bottom left, rgba(0,178,255,.15), transparent);
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    .card.elevated { box-shadow: 0 8px 20px rgba(124,92,255,.25); border: none; }
+    .overflow-x { overflow-x: auto; }
+    .pointer { cursor: pointer; }
+    .badge-soft { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg border-bottom border-secondary-subtle sticky-top bg-dark">
+    <div class="container-lg py-2">
+      <a class="navbar-brand fw-semibold text-light" href="#">
+        <i class="bi bi-cloud-sun-fill me-2 text-primary"></i> Weather Pro
+      </a>
+      <div class="d-flex gap-2 ms-auto">
+        <input id="searchInput" class="form-control" placeholder="Search city…" style="min-width: 260px;"/>
+        <button id="searchBtn" class="btn btn-outline-light" title="Search"><i class="bi bi-search"></i></button>
+        <button id="useGeo" class="btn btn-outline-light" title="Use my location"><i class="bi bi-geo"></i></button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="container-lg my-4">
+    <!-- Current weather -->
+    <section class="row g-3">
+      <div class="col-12 col-lg-5">
+        <div class="card elevated">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <h2 id="cityName" class="card-title mb-1">—</h2>
+                <div id="localTime" class="text-secondary">—</div>
+              </div>
+              <span id="dayNight" class="badge badge-soft">—</span>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 my-3">
+              <div id="weatherIcon" style="font-size:3rem;">⛅</div>
+              <div>
+                <div id="temp" class="display-5 fw-bold">—°</div>
+                <div id="condition" class="text-secondary">—</div>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-6 col-md-4">
+                <small class="text-secondary">Feels like</small>
+                <div id="feels">—°</div>
+              </div>
+              <div class="col-6 col-md-4">
+                <small class="text-secondary">Humidity</small>
+                <div id="humidity">—%</div>
+              </div>
+              <div class="col-6 col-md-4">
+                <small class="text-secondary">Wind</small>
+                <div id="wind">— km/h</div>
+              </div>
+              <div class="col-6 col-md-4">
+                <small class="text-secondary">Pressure</small>
+                <div id="pressure">— hPa</div>
+              </div>
+              <div class="col-6 col-md-4">
+                <small class="text-secondary">Sunrise</small>
+                <div id="sunrise">—</div>
+              </div>
+              <div class="col-6 col-md-4">
+                <small class="text-secondary">Sunset</small>
+                <div id="sunset">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Next 24 hours -->
+      <div class="col-12 col-lg-7">
+        <div class="card elevated h-100">
+          <div class="card-body">
+            <h5 class="card-title mb-3">Next 24 hours</h5>
+            <div id="hourly" class="d-flex gap-2 overflow-x"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7-day forecast -->
+    <section class="mt-4">
+      <div class="card elevated">
+        <div class="card-body">
+          <h5 class="card-title mb-3">7‑day forecast</h5>
+          <div id="daily" class="row row-cols-2 row-cols-sm-3 row-cols-lg-7 g-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Air quality -->
+    <section class="mt-4">
+      <div class="card elevated">
+        <div class="card-body">
+          <h5 class="card-title mb-3">Air Quality (US AQI)</h5>
+          <div class="d-flex align-items-center gap-3">
+            <div id="aqi" class="display-6 fw-bold">—</div>
+            <span id="aqiLabel" class="badge text-bg-secondary">—</span>
+            <div id="aqiText" class="text-secondary">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bootstrap 5 Bundle (JS + Popper) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Inline JS so no external file needed -->
+  <script>
+    // ======================
+    // Helpers & Maps
+    // ======================
+    const WMAP = {
+      0: ['Clear sky','☀️'], 1:['Mainly clear','🌤️'], 2:['Partly cloudy','⛅'], 3:['Overcast','☁️'],
+      45:['Fog','🌫️'], 48:['Rime fog','🌫️'], 51:['Light drizzle','🌦️'], 53:['Drizzle','🌦️'], 55:['Dense drizzle','🌦️'],
+      61:['Light rain','🌧️'], 63:['Rain','🌧️'], 65:['Heavy rain','🌧️'], 66:['Freezing rain','🌧️'], 67:['Heavy freezing rain','🌧️'],
+      71:['Light snow','❄️'], 73:['Snow','❄️'], 75:['Heavy snow','❄️'], 77:['Snow grains','❄️'],
+      80:['Rain showers','🌧️'], 81:['Heavy showers','🌧️'], 82:['Violent showers','🌧️'], 85:['Snow showers','❄️'], 86:['Heavy snow showers','❄️'],
+      95:['Thunderstorm','⛈️'], 96:['Thunder w/ hail','⛈️'], 99:['Heavy thunder','⛈️']
+    };
+    const fmt = (n,d=0)=>Number.parseFloat(n).toFixed(d);
+    const $ = (sel, root=document)=>root.querySelector(sel);
+
+    function formatTime(ts, tz, opts={}){
+      return new Intl.DateTimeFormat(undefined,{ hour:'2-digit', minute:'2-digit', hour12:true, timeZone: tz, ...opts }).format(new Date(ts));
+    }
+    function formatDate(ts, tz){
+      return new Intl.DateTimeFormat(undefined,{ weekday:'short', day:'2-digit', month:'short', timeZone: tz }).format(new Date(ts));
+    }
+
+    // ======================
+    // API calls (Open-Meteo)
+    // ======================
+    async function fetchJSON(url){ const r = await fetch(url); if(!r.ok) throw new Error('Network'); return r.json(); }
+
+    async function geocode(name){
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=en&format=json`;
+      const data = await fetchJSON(url);
+      if(!data.results || !data.results.length) throw new Error('City not found');
+      const r = data.results[0];
+      return { name: r.name, country: r.country, admin1: r.admin1, lat: r.latitude, lon: r.longitude, tz: r.timezone };
+    }
+
+    async function fetchWeather(lat, lon){
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,pressure_msl&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto`;
+      return fetchJSON(url);
+    }
+
+    async function fetchAQI(lat, lon){
+      const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=us_aqi&timezone=auto`;
+      return fetchJSON(url);
+    }
+
+    // ======================
+    // Renderers
+    // ======================
+    function renderCurrent(loc, data){
+      const tz = data.timezone;
+      const c = data.current;
+      const [desc, emoji] = WMAP[c.weather_code] || ['—','⛅'];
+      $('#cityName').textContent = `${loc.name}${loc.admin1? ', '+loc.admin1:''}, ${loc.country}`;
+      $('#localTime').textContent = new Intl.DateTimeFormat(undefined,{ dateStyle:'full', timeStyle:'short', timeZone: tz }).format(new Date());
+      const hour24 = new Date().toLocaleTimeString('en-GB',{ hour:'2-digit', hour12:false, timeZone: tz }).slice(0,2);
+      $('#dayNight').textContent = (+hour24 >=6 && +hour24 <18) ? 'Day' : 'Night';
+
+      $('#weatherIcon').textContent = emoji;
+      $('#temp').textContent = `${fmt(c.temperature_2m,0)}°C`;
+      $('#condition').textContent = desc;
+      $('#feels').textContent = `${fmt(c.apparent_temperature,0)}°C`;
+      $('#humidity').textContent = `${c.relative_humidity_2m}%`;
+      $('#wind').textContent = `${fmt(c.wind_speed_10m,0)} km/h`;
+      $('#pressure').textContent = `${fmt(c.pressure_msl,0)} hPa`;
+      $('#sunrise').textContent = formatTime(data.daily.sunrise[0], tz);
+      $('#sunset').textContent  = formatTime(data.daily.sunset[0], tz);
+    }
+
+    function renderHourly(data){
+      const wrap = $('#hourly'); wrap.innerHTML = '';
+      const tz = data.timezone;
+      const hours = data.hourly.time.slice(0,24);
+      hours.forEach((t,i)=>{
+        const code = data.hourly.weather_code[i];
+        const [desc, emoji] = WMAP[code] || ['—','⛅'];
+        const temp = data.hourly.temperature_2m[i];
+        const card = document.createElement('div');
+        card.className = 'card p-2 text-center';
+        card.style.minWidth = '92px';
+        card.innerHTML = `
+          <div class="small text-secondary">${formatTime(t, tz)}</div>
+          <div style="font-size:1.5rem;">${emoji}</div>
+          <div class="fw-semibold">${fmt(temp,0)}°</div>
+          <div class="small text-secondary">${desc}</div>`;
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderDaily(data){
+      const grid = $('#daily'); grid.innerHTML = '';
+      const tz = data.timezone;
+      data.daily.time.forEach((d,i)=>{
+        const code = data.daily.weather_code[i];
+        const [desc, emoji] = WMAP[code] || ['—','⛅'];
+        const col = document.createElement('div'); col.className = 'col';
+        col.innerHTML = `
+          <div class="card text-center p-2 h-100">
+            <div class="small text-secondary">${formatDate(d, tz)}</div>
+            <div style="font-size:1.6rem;">${emoji}</div>
+            <div class="fw-semibold">${fmt(data.daily.temperature_2m_max[i],0)}° / ${fmt(data.daily.temperature_2m_min[i],0)}°</div>
+            <div class="small text-secondary">${desc}</div>
+          </div>`;
+        grid.appendChild(col);
+      });
+    }
+
+    function renderAQI(aqiData){
+      const series = aqiData?.hourly?.us_aqi || [];
+      if(!series.length){ $('#aqi').textContent='—'; $('#aqiLabel').textContent='N/A'; $('#aqiText').textContent='AQI unavailable.'; return; }
+      const aqi = series[0];
+      $('#aqi').textContent = aqi;
+      let label='Good', badge='success', text='Air quality is good.';
+      if (aqi>50 && aqi<=100) { label='Moderate'; badge='warning'; text='Sensitive groups should take caution.'; }
+      if (aqi>100 && aqi<=150){ label='Unhealthy for SG'; badge='danger'; text='People with respiratory issues should reduce activity.'; }
+      if (aqi>150){ label='Unhealthy'; badge='danger'; text='Health risk for everyone increases.'; }
+      $('#aqiLabel').textContent = label;
+      $('#aqiLabel').className = `badge text-bg-${badge}`;
+      $('#aqiText').textContent = text;
+    }
+
+    // ======================
+    // Load + Events
+    // ======================
+    async function loadCityByName(q){
+      try{
+        const loc = await geocode(q);
+        const [wx, aqi] = await Promise.all([fetchWeather(loc.lat, loc.lon), fetchAQI(loc.lat, loc.lon)]);
+        renderCurrent(loc, wx);
+        renderHourly(wx);
+        renderDaily(wx);
+        renderAQI(aqi);
+      }catch(e){
+        alert('City not found or network error.');
+      }
+    }
+
+    // Search button
+    document.getElementById('searchBtn').addEventListener('click', ()=>{
+      const q = document.getElementById('searchInput').value.trim();
+      if(q) loadCityByName(q);
+    });
+    // Enter key in input
+    document.getElementById('searchInput').addEventListener('keydown', (e)=>{
+      if(e.key==='Enter'){ e.preventDefault(); document.getElementById('searchBtn').click(); }
+    });
+
+    // Geolocation button
+    document.getElementById('useGeo').addEventListener('click', ()=>{
+      if(!('geolocation' in navigator)) { alert('Geolocation not supported'); return; }
+      navigator.geolocation.getCurrentPosition(async (pos)=>{
+        const { latitude: lat, longitude: lon } = pos.coords;
+        try{
+          // reverse geocode for display name
+          const rev = await fetchJSON(`https://geocoding-api.open-meteo.com/v1/reverse?latitude=${lat}&longitude=${lon}&language=en&format=json`);
+          const r = rev?.results?.[0] || { name:'My Location', country:'' };
+          const [wx, aqi] = await Promise.all([fetchWeather(lat, lon), fetchAQI(lat, lon)]);
+          renderCurrent({ name: r.name||'My Location', country: r.country||'', admin1: r.admin1||'' }, wx);
+          renderHourly(wx); renderDaily(wx); renderAQI(aqi);
+        }catch(err){ alert('Failed to load your location weather'); }
+      }, ()=> alert('Location permission denied'));
+    });
+
+    // Default load: Mumbai
+    loadCityByName('Mumbai');
+  </script>
+</body>
+</html>
+
+    
+</body>
+</html>
